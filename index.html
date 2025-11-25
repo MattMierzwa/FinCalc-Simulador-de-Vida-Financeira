@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Simulador de Custo de Vida — Tema Econômico Verde (Autoplay)</title>
+
+<!--
+  Arquivo único HTML:
+  - Tema: Econômico verde
+  - Dependentes NÃO alteram os cálculos (são apenas informativos)
+  - Som digital futurista (tentativa de autoplay ao abrir; se o navegador bloquear, clique no botão de som para ativar)
+  - Logo/imagem incorporada via caminho local (arquivo enviado): /mnt/data/bf9eb8ca-c9c6-4238-b5f7-3f796f0a5c63.png
+  Salve como index.html e abra no navegador.
+-->
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+<style>
+:root{
+  --primary: #1b873f;
+  --primary-600: #11692b;
+  --accent: #a7e3a1;
+  --bg: #f6fbf6;
+  --card:#ffffff;
+  --muted:#6b6b6b;
+  --danger:#d9534f;
+  --shadow: 0 10px 30px rgba(17,17,17,0.08);
+  --glass: rgba(255,255,255,0.78);
+}
+
+/* Reset */
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;
+  font-family:'Poppins',sans-serif;
+  background: linear-gradient(180deg, #eaf6ea 0%, #f6fbf6 60%);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:22px;
+  -webkit-font-smoothing:antialiased;
+}
+
+/* Particles canvas */
+#particles-js{position:fixed;inset:0;z-index:0;opacity:0.22;pointer-events:none}
+
+/* Container */
+.wrapper{
+  position:relative;
+  z-index:2;
+  width:100%;
+  max-width:1020px;
+  background: linear-gradient(180deg, rgba(255,255,255,0.95), rgba(250,255,250,0.97));
+  border-radius:14px;
+  box-shadow:var(--shadow);
+  overflow:hidden;
+}
+
+/* Header */
+.header{
+  display:flex;
+  align-items:center;
+  gap:14px;
+  padding:20px;
+  background:linear-gradient(90deg,var(--primary),var(--primary-600));
+  color:#fff;
+}
+#header-logo{width:64px;height:64px;border-radius:12px;object-fit:cover;border:1px solid rgba(255,255,255,0.06);background:rgba(255,255,255,0.03)}
+.header h1{font-size:1.2rem;margin:0;font-weight:700}
+.header p{margin:0;font-size:0.9rem;opacity:0.95}
+
+/* Content */
+.content{display:grid;grid-template-columns:1fr 420px;gap:22px;padding:22px}
+@media (max-width:980px){ .content{grid-template-columns:1fr; padding:14px} .right{order:2} .left{order:1} }
+
+/* Cards */
+.card{background:var(--card);border-radius:12px;padding:16px;box-shadow:0 6px 20px rgba(0,0,0,0.04)}
+.section-title{color:var(--primary);font-weight:600;margin-bottom:10px}
+
+/* Form layout */
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+@media (max-width:480px){ .form-row{grid-template-columns:1fr} }
+
+label{display:block;font-size:0.9rem;color:var(--muted);margin-bottom:6px}
+input[type="number"], select, .range-slider{
+  width:100%;
+  padding:10px 12px;
+  border-radius:10px;
+  border:1px solid #e6efe6;
+  background:transparent;
+  font-size:0.95rem;
+}
+
+.range-label{display:flex;justify-content:space-between;align-items:center;font-size:0.9rem;color:var(--muted);margin-top:8px}
+
+/* Buttons */
+.buttons{display:flex;gap:10px;margin-top:8px}
+.btn{flex:1;padding:12px;border-radius:10px;border:0;font-weight:700;cursor:pointer}
+.btn-primary{background:linear-gradient(90deg,var(--primary),var(--primary-600));color:white}
+.btn-secondary{background:#f0f6f0;color:var(--primary)}
+.btn-danger{background:var(--danger);color:white}
+
+/* Results */
+.result-panel{position:sticky;top:18px;padding:18px;border-radius:12px;background:linear-gradient(180deg,var(--glass),#fff);box-shadow:0 6px 18px rgba(0,0,0,0.04)}
+.result-title{font-weight:700;color:#1b4f25;margin-bottom:12px}
+.result-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.result-card{padding:12px;border-radius:10px;background:linear-gradient(180deg,#fff,#f7fff7);text-align:center;box-shadow:0 3px 10px rgba(0,0,0,0.04)}
+.result-label{font-size:0.85rem;color:var(--muted)}
+.result-value{font-weight:700;font-size:1.15rem;color:var(--primary-600);margin-top:6px}
+
+/* Interpretation */
+.interp{margin-top:14px;padding:12px;border-radius:10px;font-weight:700;text-align:center}
+.low{background:rgba(46,125,50,0.12);color:var(--primary-600)}
+.moderate{background:rgba(240,173,78,0.12);color:var(--primary-600)}
+.high{background:rgba(217,83,79,0.12);color:var(--danger)}
+
+/* Error */
+.error{color:var(--danger);font-size:0.85rem;margin-top:6px;display:none}
+
+/* Sound control */
+.sound-control{position:fixed;right:16px;bottom:16px;background:white;border-radius:50%;width:56px;height:56px;display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow);cursor:pointer;z-index:9}
+.sound-control span{font-size:20px}
+
+/* small text */
+.small{font-size:0.85rem;color:var(--muted)}
+.footer-note{margin-top:12px;font-size:0.85rem;color:var(--muted)}
+</style>
+</head>
+<body>
+
+<!-- particles background -->
+<div id="particles-js"></div>
+
+<div class="wrapper" role="main">
+  <div class="header">
+    <!-- local uploaded image path included as requested -->
+    <img id="header-logo" src="/mnt/data/bf9eb8ca-c9c6-4238-b5f7-3f796f0a5c63.png" alt="logo">
+    <div>
+      <h1>Simulador de Custo de Vida</h1>
+      <p>Análise prática das suas finanças mensais — Tema econômico (verde)</p>
+    </div>
+  </div>
+
+  <div class="content">
+    <!-- LEFT: form -->
+    <div class="left">
+      <div class="card">
+        <div class="section-title">Dados Pessoais</div>
+
+        <div class="form-row">
+          <div>
+            <label for="cidade">Cidade onde mora</label>
+            <select id="cidade">
+              <option value="">Selecione sua cidade</option>
+              <option value="sp">São Paulo</option>
+              <option value="rj">Rio de Janeiro</option>
+              <option value="bh">Belo Horizonte</option>
+              <option value="bsb">Brasília</option>
+              <option value="poa">Porto Alegre</option>
+              <option value="outra">Outra</option>
+            </select>
+            <div class="error" id="err-cidade">Selecione sua cidade</div>
+          </div>
+
+          <div>
+            <label for="renda">Renda Mensal Líquida (R$)</label>
+            <input id="renda" type="number" placeholder="Ex: 5000" min="0" />
+            <div class="error" id="err-renda">Informe sua renda</div>
+          </div>
+        </div>
+
+        <div class="section-title" style="margin-top:8px">Gastos Mensais</div>
+
+        <div class="form-row">
+          <div>
+            <label for="moradia">Moradia (aluguel ou financiamento)</label>
+            <input id="moradia" type="number" placeholder="Ex: 1500" min="0" />
+            <div class="error" id="err-moradia">Informe moradia</div>
+          </div>
+          <div>
+            <label for="alimentacao">Alimentação (supermercado, restaurantes)</label>
+            <input id="alimentacao" type="number" placeholder="Ex: 800" min="0" />
+            <div class="error" id="err-alimentacao">Informe alimentação</div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div>
+            <label for="transporte">Transporte (combustível, transporte público)</label>
+            <input id="transporte" type="number" placeholder="Ex: 400" min="0" />
+            <div class="error" id="err-transporte">Informe transporte</div>
+          </div>
+          <div>
+            <label for="saude">Saúde (planos, medicamentos, consultas)</label>
+            <input id="saude" type="number" placeholder="Ex: 300" min="0" />
+            <div class="error" id="err-saude">Informe saúde</div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div>
+            <label for="educacao">Educação (cursos, escola, faculdade)</label>
+            <input id="educacao" type="number" placeholder="Ex: 500" min="0" />
+            <div class="error" id="err-educacao">Informe educação</div>
+          </div>
+          <div>
+            <label for="lazer">Lazer e Entretenimento</label>
+            <input id="lazer" type="number" placeholder="Ex: 300" min="0" />
+            <div class="error" id="err-lazer">Informe lazer</div>
+          </div>
+        </div>
+
+        <div style="margin-bottom:10px">
+          <label for="outros">Outros Gastos</label>
+          <input id="outros" type="number" placeholder="Ex: 200" min="0" />
+          <div class="error" id="err-outros">Informe outros gastos</div>
+        </div>
+
+        <div class="section-title" style="margin-top:8px">Fatores Adicionais</div>
+
+        <div style="display:flex;gap:12px;align-items:center;margin-bottom:10px">
+          <!-- Dependentes: informação apenas, NÃO impacta cálculos -->
+          <label class="checkbox-inline"><input id="dependentes" type="checkbox" /> <span>Possui dependentes?</span></label>
+          <div class="small" style="margin-left:auto">Marcado = informação apenas; não altera cálculos</div>
+        </div>
+
+        <div style="margin-bottom:10px">
+          <label for="economia">Porcentagem da renda que você consegue economizar</label>
+          <input id="economia" type="range" min="0" max="50" value="10" class="range-slider" />
+          <div class="range-label"><span class="small">Economia desejada</span><strong id="economia-val">10%</strong></div>
+        </div>
+
+        <div style="margin-bottom:8px">
+          <label for="qualidade">Qualidade de Vida Desejada</label>
+          <select id="qualidade">
+            <option value="basica">Básica (essenciais)</option>
+            <option value="confortavel" selected>Confortável (equilibrada)</option>
+            <option value="alta">Alta (com luxos)</option>
+          </select>
+        </div>
+
+        <div class="buttons">
+          <button class="btn btn-primary" id="btn-calcular">Calcular</button>
+          <button class="btn btn-secondary" id="btn-refazer">Refazer</button>
+          <button class="btn btn-danger" id="btn-limpar">Limpar</button>
+        </div>
+
+        <div class="footer-note">Dica: marque "Possui dependentes?" apenas como informação — não altera os cálculos.</div>
+      </div>
+    </div>
+
+    <!-- RIGHT: resultados -->
+    <div class="right">
+      <div class="result-panel card">
+        <div class="result-title">Resultado da Simulação</div>
+
+        <div class="result-grid" style="margin-bottom:12px">
+          <div class="result-card">
+            <div class="result-label">Gastos Totais</div>
+            <div class="result-value" id="gastosTotais">R$ 0,00</div>
+          </div>
+          <div class="result-card">
+            <div class="result-label">Saldo Mensal</div>
+            <div class="result-value" id="saldoMensal">R$ 0,00</div>
+          </div>
+          <div class="result-card">
+            <div class="result-label">% da Renda Gasta</div>
+            <div class="result-value" id="percentGasto">0%</div>
+          </div>
+          <div class="result-card">
+            <div class="result-label">Economia Mensal (meta)</div>
+            <div class="result-value" id="economiaMensal">R$ 0,00</div>
+          </div>
+        </div>
+
+        <div id="interpretacao" class="interp low">Preencha os dados e clique em Calcular</div>
+
+        <div style="margin-top:12px;display:flex;gap:8px">
+          <button class="btn btn-secondary" id="btn-simular1">Testar Caso 1</button>
+          <button class="btn btn-secondary" id="btn-simular2">Testar Caso 2</button>
+          <button class="btn btn-secondary" id="btn-simular3">Testar Caso 3</button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Sound control -->
+<div class="sound-control" id="soundBtn" title="Ligar/Desligar som (autoplay tentado)">
+  <span id="soundIcon">🔊</span>
+</div>
+
+<!-- Script: lógica + áudio sintetizado (som digital futurista) -->
+<script>
+/* ====== CONFIG ====== */
+const LIMITES = { basica: 90, confortavel: 70, alta: 50 };
+const $ = id => document.getElementById(id);
+const fmt = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+/* ====== ÁUDIO (sintetizado via WebAudio) ======
+   - Criamos um pad/loop simples programaticamente (som digital futurista)
+   - Tentar reproduzir automaticamente ao carregar; se o navegador bloquear,
+     usuário pode ativar clicando no botão de som.
+*/
+let audioCtx = null;
+let masterGain = null;
+let isPlaying = false;
+let volume = 0.35;
+let envNodes = [];
+
+// inicializar contexto (lazy)
+function initAudio() {
+  if (audioCtx) return;
+  try {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    masterGain = audioCtx.createGain();
+    masterGain.gain.value = volume;
+    masterGain.connect(audioCtx.destination);
+
+    // criar alguns oscillators com filtros e LFO para textura
+    // para manter o arquivo leve, geramos sons em tempo real
+    for (let i = 0; i < 3; i++) {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      const filter = audioCtx.createBiquadFilter();
+      osc.type = i === 0 ? 'sine' : (i === 1 ? 'sawtooth' : 'triangle');
+      osc.frequency.value = [110, 220, 440][i] * (i === 2 ? 0.25 : 1); // notas baixas
+      gain.gain.value = 0.0;
+      filter.type = 'lowpass';
+      filter.frequency.value = 800 - i*200;
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(masterGain);
+      osc.start();
+
+      envNodes.push({ osc, gain });
+    }
+
+    // LFO para modulação de filtro (textura suave)
+    const lfo = audioCtx.createOscillator();
+    const lfoGain = audioCtx.createGain();
+    lfo.type = 'sine';
+    lfo.frequency.value = 0.05; // 0.05 Hz (lento)
+    lfoGain.gain.value = 200;
+    lfo.connect(lfoGain);
+    lfoGain.connect(envNodes[0].osc.frequency);
+    lfo.start();
+
+    // Ativar envelopes simples
+    envNodes.forEach((n, idx) => {
+      // ramp-up para evitar clicks
+      n.gain.gain.linearRampToValueAtTime(0.0001, audioCtx.currentTime);
+      n.gain.gain.linearRampToValueAtTime(0.08 / (idx + 1), audioCtx.currentTime + 2 + idx);
+    });
+
+  } catch (e) {
+    console.warn('Audio init failed', e);
+    audioCtx = null;
+  }
+}
+
+function startAudio() {
+  if (isPlaying || !audioCtx) return;
+  // aumentar lentamente
+  envNodes.forEach((n, idx) => {
+    n.gain.gain.cancelScheduledValues(audioCtx.currentTime);
+    n.gain.gain.linearRampToValueAtTime(0.08 / (idx + 1), audioCtx.currentTime + 0.6);
+  });
+  isPlaying = true;
+}
+
+function stopAudio() {
+  if (!isPlaying || !audioCtx) return;
+  envNodes.forEach((n, idx) => {
+    n.gain.gain.cancelScheduledValues(audioCtx.currentTime);
+    n.gain.gain.linearRampToValueAtTime(0.0001, audioCtx.currentTime + 0.6);
+  });
+  isPlaying = false;
+}
+
+function toggleAudio() {
+  if (!audioCtx) initAudio();
+  if (!audioCtx) return;
+  if (!isPlaying) {
+    // resume context (some browsers require resume on user gesture)
+    audioCtx.resume().then(startAudio).catch(()=>{/* ignore */});
+    $('soundIcon').textContent = '🔊';
+  } else {
+    stopAudio();
+    $('soundIcon').textContent = '🔇';
+  }
+}
+
+/* ====== VALIDAÇÃO E CÁLCULO ====== */
+function validarCampos(){
+  let ok = true;
+  const campos = ['cidade','renda','moradia','alimentacao','transporte','saude','educacao','lazer','outros'];
+  campos.forEach(id => {
+    const el = $(id);
+    const err = $('err-'+id);
+    if (id === 'cidade') {
+      if (!el.value) { err.style.display='block'; ok=false; } else { err.style.display='none'; }
+    } else {
+      if (el.value === '' || parseFloat(el.value) < 0 || isNaN(parseFloat(el.value))) { err.style.display='block'; ok=false; } else { err.style.display='none'; }
+    }
+  });
+  return ok;
+}
+
+function calcular(){
+  // tentativa de tocar click breve no WebAudio (se disponível)
+  if (!audioCtx) initAudio();
+  try { if (audioCtx) { /* tiny click */ } } catch(e){}
+
+  if (!validarCampos()) {
+    updateInterpretacao('Preencha os campos obrigatórios em destaque', 'high');
+    return;
+  }
+
+  // Ler campos (IMPORTANTE: dependentes NÃO alteram nada)
+  const renda = parseFloat($('renda').value);
+  const moradia = parseFloat($('moradia').value);
+  const alimentacao = parseFloat($('alimentacao').value);
+  const transporte = parseFloat($('transporte').value);
+  const saude = parseFloat($('saude').value);
+  const educacao = parseFloat($('educacao').value);
+  const lazer = parseFloat($('lazer').value);
+  const outros = parseFloat($('outros').value);
+  const economiaPct = parseFloat($('economia').value);
+  const qualidade = $('qualidade').value;
+
+  // Cálculo estritamente com os valores informados (sem ajustes automáticos)
+  const gastosTotais = +(moradia + alimentacao + transporte + saude + educacao + lazer + outros).toFixed(2);
+  const saldoMensal = +(renda - gastosTotais).toFixed(2);
+  const percentualGasto = +((gastosTotais / renda) * 100);
+  const economiaMensal = +(renda * (economiaPct / 100));
+
+  // Atualizar UI
+  $('gastosTotais').textContent = fmt(gastosTotais);
+  $('saldoMensal').textContent = fmt(saldoMensal);
+  $('percentGasto').textContent = percentualGasto.toFixed(1) + '%';
+  $('economiaMensal').textContent = fmt(economiaMensal);
+
+  const limite = LIMITES[qualidade]; // limite em %
+  if (percentualGasto <= limite) {
+    updateInterpretacao('Situação estável — gastos dentro do recomendado para "' + qualidade + '" (' + limite + '%).', 'low');
+  } else {
+    const maxAceitavel = +(renda * (limite / 100));
+    const reducNecessaria = +(gastosTotais - maxAceitavel).toFixed(2);
+    updateInterpretacao('Alerta — para atingir "' + qualidade + '" reduza gastos em aproximadamente ' + fmt(reducNecessaria) + '.', 'high');
+  }
+
+  // Scroll suave para resultados
+  document.querySelector('.result-panel').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+/* Atualiza interpretação */
+function updateInterpretacao(text, level) {
+  const interp = $('interpretacao');
+  interp.textContent = text;
+  interp.className = 'interp ' + (level === 'low' ? 'low' : level === 'moderate' ? 'moderate' : 'high');
+}
+
+/* Limpar */
+function limpar(){
+  ['cidade','renda','moradia','alimentacao','transporte','saude','educacao','lazer','outros'].forEach(id => {
+    const el = $(id);
+    if (el) el.value = '';
+    const err = $('err-'+id);
+    if (err) err.style.display = 'none';
+  });
+  $('dependentes').checked = false;
+  $('economia').value = 10; $('economia-val').textContent = '10%';
+  $('qualidade').value = 'confortavel';
+  $('gastosTotais').textContent = 'R$ 0,00';
+  $('saldoMensal').textContent = 'R$ 0,00';
+  $('percentGasto').textContent = '0%';
+  $('economiaMensal').textContent = 'R$ 0,00';
+  updateInterpretacao('Preencha os dados e clique em Calcular', 'low');
+}
+
+/* Refazer */
+function refazer(){
+  // recalc com delay para simular "refazer"
+  updateInterpretacao('Recalculando...', 'moderate');
+  setTimeout(calcular, 300);
+}
+
+/* Test cases (botões) */
+$('btn-simular1').addEventListener('click', function(){
+  $('cidade').value='sp';
+  $('renda').value=2500;
+  $('moradia').value=900;
+  $('alimentacao').value=600;
+  $('transporte').value=200;
+  $('saude').value=100;
+  $('educacao').value=0;
+  $('lazer').value=50;
+  $('outros').value=50;
+  $('dependentes').checked=true;
+  $('economia').value=5; $('economia-val').textContent='5%';
+  $('qualidade').value='basica';
+  calcular();
+});
+$('btn-simular2').addEventListener('click', function(){
+  $('cidade').value='sp';
+  $('renda').value=5000;
+  $('moradia').value=1500;
+  $('alimentacao').value=800;
+  $('transporte').value=400;
+  $('saude').value=300;
+  $('educacao').value=500;
+  $('lazer').value=300;
+  $('outros').value=200;
+  $('dependentes').checked=false;
+  $('economia').value=15; $('economia-val').textContent='15%';
+  $('qualidade').value='confortavel';
+  calcular();
+});
+$('btn-simular3').addEventListener('click', function(){
+  $('cidade').value='sp';
+  $('renda').value=15000;
+  $('moradia').value=3500;
+  $('alimentacao').value=1200;
+  $('transporte').value=800;
+  $('saude').value=600;
+  $('educacao').value=1000;
+  $('lazer').value=1000;
+  $('outros').value=600;
+  $('dependentes').checked=false;
+  $('economia').value=25; $('economia-val').textContent='25%';
+  $('qualidade').value='alta';
+  calcular();
+});
+
+/* Eventos de UI */
+$('economia').addEventListener('input', e => $('economia-val').textContent = e.target.value + '%');
+$('btn-calcular').addEventListener('click', calcular);
+$('btn-limpar').addEventListener('click', function(){ limpar(); });
+$('btn-refazer').addEventListener('click', refazer);
+$('soundBtn').addEventListener('click', function(){ 
+  if (!audioCtx) initAudio();
+  toggleAudio();
+});
+
+/* Tentar autoplay quando a página carrega (o usuário escolheu autoplay) */
+window.addEventListener('load', () => {
+  // inicializa partículas (carrega via CDN; se bloqueado, fallback será silencioso)
+  initParticles();
+  // tenta iniciar audio (pode ser bloqueado pelo navegador)
+  try {
+    initAudio();
+    if (audioCtx) {
+      // alguns navegadores exigem gesto do usuário; tentamos e se for bloqueado, o usuário pode clicar no botão
+      audioCtx.resume().then(() => {
+        startAudio();
+        $('soundIcon').textContent = '🔊';
+      }).catch(()=> {
+        // autoplay bloqueado: indicamos ícone para o usuário ativar
+        $('soundIcon').textContent = '🔇';
+      });
+    }
+  } catch(e){
+    console.warn('Autoplay audio failed', e);
+  }
+  // estado inicial
+  limpar();
+});
+
+/* Particles.js init (CDN). If particles.js isn't available, fallback to stable gradient */
+function initParticles(){
+  // load if available
+  if (typeof particlesJS === 'undefined') {
+    // try to load the script dynamically (best-effort)
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/particles.js@2.0.0/particles.min.js';
+    s.onload = () => {
+      try { particlesJS('particles-js', {
+        particles: {
+          number: { value: 36, density: { enable:true, value_area:800 } },
+          color: { value: "#1b873f" },
+          shape: { type: "circle" },
+          opacity: { value: 0.5, random:true },
+          size: { value: 3, random:true },
+          line_linked: { enable:true, distance:140, color:"#a7e3a1", opacity:0.12, width:1 },
+          move: { enable:true, speed:1.6, direction:"none", random:true, out_mode:"out" }
+        },
+        interactivity: {
+          detect_on: "canvas",
+          events: { onhover:{enable:true,mode:"repulse"}, onclick:{enable:true,mode:"push"}, resize:true },
+          modes: { repulse:{distance:80} }
+        },
+        retina_detect: true
+      }); } catch(e){}
+    };
+    s.onerror = () => { /* ignore */ };
+    document.head.appendChild(s);
+  } else {
+    // already loaded
+    try { particlesJS('particles-js', {
+      particles: {
+        number: { value: 36, density: { enable:true, value_area:800 } },
+        color: { value: "#1b873f" },
+        shape: { type: "circle" },
+        opacity: { value: 0.5, random:true },
+        size: { value: 3, random:true },
+        line_linked: { enable:true, distance:140, color:"#a7e3a1", opacity:0.12, width:1 },
+        move: { enable:true, speed:1.6, direction:"none", random:true, out_mode:"out" }
+      },
+      interactivity: {
+        detect_on: "canvas",
+        events: { onhover:{enable:true,mode:"repulse"}, onclick:{enable:true,mode:"push"}, resize:true },
+        modes: { repulse:{distance:80} }
+      },
+      retina_detect: true
+    }); } catch(e){}
+  }
+}
+</script>
+
+</body>
+</html>
